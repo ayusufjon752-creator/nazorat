@@ -1,13 +1,16 @@
 import asyncio
 import logging
+import os
 import re
 from datetime import datetime, timedelta
 
+from aiohttp import web
 from aiogram import Bot, Dispatcher, F, types
 from aiogram.filters import Command
 from aiogram.types import ChatPermissions
 
-TOKEN = "9247856102:AAGB5BHKpMXFMhUbrzDwaxXJa5c2uvKCWgU"
+# Tokenni Render Environment Variables bo'limidan oladi
+TOKEN = os.getenv("BOT_TOKEN")
 
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=TOKEN)
@@ -98,7 +101,6 @@ async def on_user_join(message: types.Message):
             f"👥 Guruhimiz obunachilari soni: <b>{total_members} ta</b> bo‘ldi.",
             parse_mode="HTML"
         )
-        # 10 soniyadan keyin salomlashish xabarini o'chirish (guruh toza turishi uchun)
         await asyncio.sleep(10)
         await welcome.delete()
     except Exception as e:
@@ -188,7 +190,24 @@ async def moderate_messages(message: types.Message):
             logging.error(f"Moderatsiya xatosi: {e}")
 
 
+# RENDER VA UPTIMEROBOT UCHUN VEB-SERVER
+async def handle_ping(request):
+    return web.Response(text="Bot 24/7 ishlamoqda!")
+
+
+async def start_web_server():
+    app = web.Application()
+    app.router.add_get('/', handle_ping)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    port = int(os.environ.get("PORT", 10000))
+    site = web.TCPSite(runner, '0.0.0.0', port)
+    await site.start()
+    logging.info(f"Veb-server {port}-portda ishga tushdi.")
+
+
 async def main():
+    await start_web_server()
     await bot.delete_webhook(drop_pending_updates=True)
     await dp.start_polling(bot)
 
